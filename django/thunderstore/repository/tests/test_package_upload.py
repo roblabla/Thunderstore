@@ -65,6 +65,37 @@ def test_package_upload(
 
 
 @pytest.mark.django_db
+def test_package_upload_schedules_chunked_cache_rebuild(
+    user, manifest_v1_data, package_icon_bytes: bytes, community, mocker
+):
+    manifest = json.dumps(manifest_v1_data).encode("utf-8")
+    files = [
+        ("README.md", b"# Test readme"),
+        ("icon.png", package_icon_bytes),
+        ("manifest.json", manifest),
+    ]
+
+    mocked_schedule = mocker.patch(
+        "thunderstore.repository.tasks.caches.schedule_chunked_cache_rebuild"
+    )
+
+    team = Team.get_or_create_for_user(user)
+    form = PackageUploadForm(
+        user=user,
+        files={"file": _build_package(files)},
+        community=community,
+        data={
+            "team": team.name,
+            "communities": [community.identifier],
+        },
+    )
+    assert form.is_valid()
+    form.save()
+
+    mocked_schedule.assert_called_once_with(community.pk)
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("changelog", (None, "# Test changelog"))
 def test_package_upload_with_extra_data(
     user, community, manifest_v1_data, package_icon_bytes: bytes, changelog

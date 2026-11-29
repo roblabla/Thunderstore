@@ -238,4 +238,10 @@ class PackageUploadForm(forms.ModelForm):
         for installer in self.manifest.get("installers", []):
             instance.installers.add(installer["identifier"])
 
+        # Imported here to avoid a circular import through the tasks package.
+        from thunderstore.repository.tasks.caches import schedule_chunked_cache_rebuild
+
+        for community in self.cleaned_data.get("communities", []):
+            schedule_chunked_cache_rebuild(community.pk)
+
         return instance

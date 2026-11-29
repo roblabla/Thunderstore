@@ -40,3 +40,13 @@ def update_api_v1_chunked_package_caches() -> None:
             capture_exception(e)
 
     APIV1ChunkedPackageCache.drop_stale_cache()
+
+
+def update_community_chunked_package_cache(community_id: int) -> None:
+    community = Community.objects.filter(pk=community_id).first()
+    if community is None:
+        return
+    try:
+        APIV1ChunkedPackageCache.update_for_community(community)
+    except Exception as e:  # pragma: no cover
+        capture_exception(e)
